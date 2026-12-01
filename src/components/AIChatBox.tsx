@@ -5,7 +5,7 @@ import { Input } from "./ui/input";
 import { Bot, Trash, X } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; sources?: {id: string; title: string}[] };
-export default function AIChatBox({ open, onClose }: {open: boolean; onClose: () => void}) {
+export default function AIChatBox({ open, onClose, embedded = false }: {open: boolean; onClose: () => void; embedded?: boolean}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,14 +33,14 @@ export default function AIChatBox({ open, onClose }: {open: boolean; onClose: ()
     } finally { setLoading(false); activeRequest.current = null; }
   }
   if (!open) return null;
-  return <section aria-label="Chat with your notes" className="fixed bottom-3 right-3 z-20 flex h-[min(600px,90vh)] w-[calc(100%-24px)] max-w-lg flex-col rounded-xl border bg-background text-foreground shadow-xl">
-    <header className="flex items-center gap-2 border-b p-4"><Bot/><div className="flex-1"><h2 className="font-semibold">Ask your notes</h2><p className="text-xs text-muted-foreground">Local Ollama · selected recent notes · answers can be imperfect</p></div><Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}><X/></Button></header>
-    <div ref={scroll} className="flex-1 overflow-y-auto p-4" aria-live="polite">
-      {!messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Ask about an idea, a plan, or a detail in your saved notes.</p>}
-      {messages.map((message,i) => <div key={i} className={`mb-4 rounded-lg p-3 ${message.role === "user" ? "ml-8 bg-primary text-primary-foreground" : "mr-4 bg-muted"}`}><p className="mb-1 text-xs font-semibold">{message.role === "user" ? "You" : "SmartNotes"}</p><p className="whitespace-pre-wrap break-words text-sm">{message.content}</p>{!!message.sources?.length && <div className="mt-3 border-t pt-2 text-xs"><p>Notes provided to the model:</p>{message.sources.map((s,j) => <p key={s.id}>[{j+1}] {s.title}</p>)}</div>}</div>)}
-      {loading && <p className="text-sm text-muted-foreground">Your Mac is thinking… The first answer may take a moment.</p>}
+  return <section aria-label="Chat with your notes" className={embedded ? "flex min-h-0 flex-1 flex-col text-foreground" : "fixed bottom-3 right-3 z-20 flex h-[min(600px,90vh)] w-[calc(100%-24px)] max-w-lg flex-col rounded-xl border bg-background text-foreground shadow-xl"}>
+    {!embedded && <header className="flex items-center gap-2 border-b p-4"><Bot/><div className="flex-1"><h2 className="font-semibold">Ask your notes</h2><p className="text-xs text-muted-foreground">Local Ollama · selected recent notes · answers can be imperfect</p></div><Button variant="ghost" size="icon" aria-label="Close chat" onClick={onClose}><X/></Button></header>}
+    <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto px-5 py-8" aria-live="polite">
+      {!messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Ask a question about your notes.</p>}
+      {messages.map((message,i) => <div key={i} className={`mb-4 rounded-lg p-3 ${message.role === "user" ? "ml-8 bg-zinc-800 text-white" : "mr-4"}`}><p className="mb-1 text-xs font-semibold">{message.role === "user" ? "You" : "SmartNotes"}</p><p className="whitespace-pre-wrap break-words text-sm">{message.content}</p>{!!message.sources?.length && <details className="mt-3 text-xs text-zinc-400"><summary className="cursor-pointer">Sources</summary>{message.sources.map((s,j) => <p key={s.id}>[{j+1}] {s.title}</p>)}</details>}</div>)}
+      {loading && <p className="text-sm text-muted-foreground">Thinking…</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
-    <form onSubmit={submit} className="flex gap-2 border-t p-3"><Button type="button" variant="outline" size="icon" disabled={loading} aria-label="Clear chat" onClick={() => {setMessages([]); setError("");}}><Trash size={18}/></Button><Input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={4000} placeholder="Ask about your notes…" aria-label="Question about your notes" disabled={loading}/><Button disabled={loading || !input.trim()}>Send</Button></form>
+    <form onSubmit={submit} className="flex gap-2 px-5 pb-6 pt-3"><Button type="button" variant="outline" size="icon" disabled={loading} aria-label="Clear chat" onClick={() => {setMessages([]); setError("");}}><Trash size={18}/></Button><Input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={4000} placeholder="Ask about your notes…" aria-label="Question about your notes" disabled={loading}/><Button disabled={loading || !input.trim()}>Send</Button></form>
   </section>;
 }
